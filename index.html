@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메이플 스펙업 플래너</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--page:#f8f3ef;--card:#fff;--ink:#251f1c;--muted:#75695f;--line:#eadfd7;--soft:#f7f1ec;--accent:#9a5c3f;--fill:#e4b5a0;--good:#3c7a2a;--bad:#b3363b}
+@media (prefers-color-scheme:dark){:root{--page:#18140f;--card:#221d18;--ink:#f0e9e3;--muted:#ab9d92;--line:#3a312a;--soft:#2b241e;--accent:#e9b397;--fill:#8d5a43;--good:#8fd07a;--bad:#ff8a8e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 Pretendard,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1020px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:28px;margin:0;color:var(--accent);letter-spacing:-.5px}
+h2{font-size:18px;margin:0 0 12px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header .r{display:flex;gap:6px;flex-wrap:wrap}
+nav{display:flex;gap:4px;margin:18px 0;overflow-x:auto;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--muted);font:inherit;font-weight:700;padding:10px 12px;white-space:nowrap;cursor:pointer;border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:var(--accent);border-color:var(--accent)}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--muted);font-weight:600}
+input,select{width:100%;margin-top:4px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit}
+label.ck{display:flex;gap:8px;align-items:center;color:var(--ink);padding-top:22px}label.ck input{width:18px;height:18px;margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
+.btn.p{background:var(--accent);color:var(--page);border-color:var(--accent)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{color:var(--muted);font-size:12.5px;text-align:right;font-weight:600}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td input,td select{margin:0;padding:6px 8px;min-width:84px}td:first-child input{min-width:150px}
+.big{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}
+.stat small,.note{color:var(--muted);font-size:13px}.note{margin:10px 0 0}
+.bad{color:var(--bad)}.good{color:var(--good)}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--muted);font-size:12px}
+a{color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--page);padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body><main>
+<header><h1>메이플 스펙업 플래너</h1>
+<div class="r"><button class="btn p" id="copy">에이전트용 현황 복사</button><button class="btn" id="exp">백업</button><button class="btn" id="imp">불러오기</button><input type="file" id="file" accept=".json" hidden></div></header>
+<nav role="tablist"></nav>
+
+<section id="me">
+ <div class="card"><h2>넥슨 Open API로 불러오기</h2><div class="grid"><label>API 키<input id="apiKey" type="password" autocomplete="off" placeholder="openapi.nexon.com에서 발급"></label><label class="ck"><input type="checkbox" id="keySave">이 기기에 키 저장</label><label>캐릭터<select id="chSel"><option value="">먼저 목록을 불러오세요</option></select></label><label>또는 캐릭터 이름<input id="chName" placeholder="목록이 안 될 때"></label></div>
+ <p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="apiList">내 캐릭터 목록</button><button class="btn p" id="apiLoad">이 캐릭터 불러오기</button><button class="btn" id="keyDel">저장한 키 지우기</button></p>
+ <p class="note" id="apiMsg" role="status">키는 이 브라우저에서 넥슨으로만 보내며, 백업 파일과 ‘에이전트용 현황 복사’에는 들어가지 않아요.</p></div>
+ <div id="meOut"></div>
+</section>
+<section id="hyper"><div class="card"><h2>하이퍼 스탯 최적화</h2><div class="grid"><label>기준 보스 방어율<select data-k="bossDef"><option value="100">100%</option><option value="200">200%</option><option value="300">300% (스우~검은 마법사)</option><option value="330">330%</option><option value="380">380%</option></select></label></div><div id="hyOut" style="margin-top:14px"></div></div></section>
+<section id="boss"><div class="card"><h2>캐릭터별 주간 보스 수익</h2><p style="margin:0 0 12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" id="bsLoad">고른 캐릭터 스케줄러 불러오기</button><button class="btn" id="bsAdd">캐릭터 직접 추가</button></p><div id="bsPick"></div><p class="note" id="bsMsg" role="status"></p></div><div class="card"><div class="stat" id="bsSum"></div><p class="note">결정석은 주 90개까지만 팔 수 있어서 비싼 순서로 90개만 더합니다. 이벤트 월드인 챌린저스는 따로 셉니다. 검은 마법사는 월간이라 합계에서 뺐어요.</p></div><div id="bsOut"></div></section>
+<section id="level">
+ <div class="card"><h2>지금 상태</h2><div class="grid" id="lvIn"></div>
+ <p class="note">사냥만 실제로 오른 %를 적으면 됩니다. 경험치 버프는 그 안에 이미 들어 있어요. 증기 엔진을 켜면 몬파 +30%(1월 28일부터 +40%), 에픽 던전 기본 보상 +130%(12월 31일부터)와 +170%(2월 4일부터)를 2월 17일까지 날짜에 맞춰 넣습니다.</p></div>
+ <div class="card"><div class="stat" id="lvOut"></div><div id="chart" style="margin-top:16px"></div></div>
+ <div class="card"><h2>어디서 오르나</h2><div class="wrap"><table id="src"></table></div><p class="note" id="lvNote"></p></div>
+</section>
+
+<section id="mepo">
+ <div class="card"><h2>메포로 사는 경험치 비교</h2><div class="grid" id="mpIn"></div></div>
+ <div class="card"><div class="wrap"><table id="mpT"></table></div><p class="note">위에 있을수록 같은 메포로 경험치를 많이 얻어요. 에픽 던전 2단계는 1단계에서 올릴 때 <b>더 내는 메포와 더 얻는 경험치</b>만 비교했습니다.</p></div>
+ <div class="card"><h2>이번 주 메포 예산</h2><div class="stat" id="mpSum"></div></div>
+</section>
+
+<section id="event">
+ <div class="card"><h2>챌린저스 서플라이 (주간)</h2><div class="grid" id="evIn"></div><div class="stat" id="evOut" style="margin-top:16px"></div></div>
+ <div class="card"><h2>티어 목표</h2><div class="stat" id="tierOut"></div><p class="note">레벨 미션 점수는 레벨업 탭의 예측을 그대로 씁니다. 남는 점수는 보스 미션으로 채워야 해요.</p></div>
+ <div class="card"><h2>HEXA 버닝 환급</h2><div class="stat" id="hexOut"></div></div>
+</section>
+
+<section id="gear">
+ <div class="card"><h2>무엇부터 바꿀까</h2><div class="grid"><label>파괴 때 쓸 스페어 가격 (억)<input data-k="spare" inputmode="decimal" placeholder="비우면 0"></label><label>스킬에서 오는 주스탯 %<input data-k="extraP" inputmode="decimal" placeholder="모르면 비우기"></label><label>스킬에서 오는 공격력/마력 %<input data-k="extraAP" inputmode="decimal" placeholder="모르면 비우기"></label><label class="ck"><input type="checkbox" data-k="shining">샤이닝 스타포스 (비용·파괴 30% 감소)</label></div><div class="wrap" style="margin-top:12px"><table id="recT"></table></div><p class="note">상승률은 보스에게 주는 데미지 기준이에요. 스타포스 비용은 기대값(파괴되면 12성부터 다시)이고, 잠재능력 비용은 큐브 시세에 따라 달라 직접 적어야 순위에 들어갑니다.</p></div>
+ <div class="card"><h2>아이템 교체 계산</h2><div class="grid"><label>바꿀 부위<select id="simI"></select></label></div><div class="grid" id="simF" style="margin-top:12px"></div><div class="stat" id="simOut" style="margin-top:16px"></div><p style="margin:14px 0 0"><button class="btn p" id="simAdd">후보에 추가</button></p><p class="note">지금 낀 아이템 값이 미리 채워져 있어요. 새 아이템 값으로 고치면 차이만 계산합니다. 잠재능력은 게임 표기 그대로 적어주세요(예: STR +12%).</p></div>
+ <div class="card"><h2>후보와 예산</h2><div class="wrap"><table id="gearT"></table></div><p style="margin:12px 0"><button class="btn" id="gearAdd">후보 추가</button></p><div class="grid"><label>쓸 수 있는 메소 (억)<input data-k="gearBudget" inputmode="decimal"></label></div><div class="wrap" style="margin-top:10px"><table id="gearPlan"></table></div></div>
+</section>
+<section id="week">
+ <div class="card"><div class="r" style="display:flex;gap:8px;align-items:center;margin-bottom:14px"><button class="btn" id="wkP" aria-label="이전 주">‹</button><b id="wkL"></b><button class="btn" id="wkN" aria-label="다음 주">›</button><select id="wkS" style="width:auto;margin:0 0 0 auto" aria-label="서버"><option value="chal">챌린저스</option><option value="main">본 서버</option></select></div><div class="stat" id="wkOut"></div><p class="note" id="wkNote"></p></div>
+ <div class="card"><h2>지출 내역</h2><div class="wrap"><table id="spT"></table></div><p style="margin:12px 0 0"><button class="btn" id="spAdd">지출 추가</button></p></div>
+ <div class="card"><h2>분류별 합계</h2><div class="wrap"><table id="spC"></table></div></div>
+</section>
+
+<section id="acct">
+ <div class="card"><h2>내실 현황</h2><div class="wrap"><table id="acT"></table></div><p style="margin:12px 0 0"><button class="btn" id="acAdd">항목 추가</button></p>
+ <p class="note">채운 뒤 위쪽 ‘에이전트용 현황 복사’를 눌러 Claude에게 붙여넣으면, 이 표와 가계부 수익을 바탕으로 스펙업 방향을 상의할 수 있어요.</p></div>
+</section>
+</main><div id="toast" role="status"></div>
+<script>
+'use strict';
+/* ===== 게임 수치 (확인일 2026-12-23) ===== */
+const REQ={260:1731919984062,261:1749239183902,262:1766731575741,263:1784398891498,264:1802242880412,265:2342915744535,266:2366344901980,267:2390008350999,268:2413908434508,269:2438047518853,270:5412465491853,271:5466590146771,272:5521256048238,273:5576468608720,274:5632233294807,275:11377111255510,276:12514822381061,277:13766304619167,278:15142935081083,279:16657228589191,280:33647601750165,281:37012361925181,282:40713598117699,283:44784957929468,284:49263453722414,285:99512176519276,286:109463394171203,287:120409733588323,288:132450706947155,289:145695777641870,290:294305470836577,291:323736017920234,292:356109619712257,293:391720581683482,294:430892639851830,295:870403132500696,296:957443445750765,297:1053187790325841,298:1158506569358425,299:1274357226294267};
+const PARK=[[260,37474604460,'세르니움'],[265,44435446300,'호텔 아르크스'],[270,52818835200,'오디움'],[275,76639838000,'도원경']];
+const QUEST=[[260,16455682080],[265,19372782409],[270,23246151120],[275,32127015480]];
+// 동레벨 몬스터 1마리 경험치. 260~279는 교환권 필요 장수·블루베리 %에서, 280~299는 악몽선경 기본 보상 ÷ 2 ÷ 151,200에서 되돌려 계산. 275·276은 추정
+const MOB={};{const c={260:4462,261:4442,262:4424,263:4406,267:5026,268:5001,269:4984,270:10577,271:10199,272:10169,273:9735,274:9692,277:20525,278:22301,279:24196};for(const l in c)MOB[l]=REQ[l]/c[l]/225;MOB[264]=.7232*REQ[264]/712800;MOB[265]=.6258*REQ[265]/712800;MOB[266]=.6281*REQ[266]/712800;MOB[276]=2*MOB[277]-MOB[278];MOB[275]=2*MOB[276]-MOB[277];
+[10392,10534,10660,10802,10930,12288,12430,12592,12754,12900,14496,14658,14842,15028,15192,17066,17274,17482,17670,17880].forEach((v,i)=>MOB[280+i]=v*1e8/2/151200)}
+const coupon=l=>Math.ceil(MOB[Math.min(l,290)]*225/1000)*1000,berry=l=>MOB[Math.min(l,284)]*712800;
+const TIERS=[['브론즈',5000,20],['실버',10000,25],['골드',15000,28],['플래티넘',20000,30],['에메랄드',30000,32],['사파이어',40000,34],['다이아몬드',50000,36],['마스터',70000,38],['그랜드마스터',110000,200],['챌린저',150000,240]];
+const LVPT=l=>l===260?3000:l<270?300:l<275?700:l<280?1000:l<285?1500:l===285||l===290?2000:l===295?1000:0;
+const EPIC={'하이마운틴':[7500,30000,260,1],'앵글러 컴퍼니':[10000,40000,270,1.5],'악몽선경':[12500,50000,280,2],'아우룸 레기스':[15000,60000,290,3]};
+const epicBase=(name,l)=>Math.ceil(MOB[Math.min(l,299)]*151200/1e8)*1e8*EPIC[name][3];
+function epicAt(sel,l){const ok=Object.keys(EPIC).filter(k=>l>=EPIC[k][2]);return EPIC[sel]&&l>=EPIC[sel][2]?sel:ok.at(-1)}
+const engEpic=d=>d>'2027-02-17'?0:d>='2027-02-04'?1.7:d>='2026-12-31'?1.3:0,engPark=d=>d>'2027-02-17'?0:d>='2027-01-28'?40:30;
+const END='2027-03-17',CAP=12e6;
+/* ===== 계산 ===== */
+const pick=(t,l)=>{let r=t[0];for(const x of t)if(l>=x[0])r=x;return r};
+const pd=s=>new Date(s+'T00:00:00Z'),ds=d=>d.toISOString().slice(0,10),addD=(s,n)=>{const d=pd(s);d.setUTCDate(d.getUTCDate()+n);return ds(d)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const wk=s=>addD(s,-((pd(s).getUTCDay()-4+7)%7));
+function simulate(p,from,mult=1){
+  let l=p.lv,x=REQ[l]*p.pct/100,by={사냥:0,몬스터파크:0,'일일 퀘스트':0,'에픽 던전':0,'상급 EXP 교환권':0,'블루베리 농장':0},pts=0,path=[[from,l+p.pct/100]],hit=null;
+  const gain=(k,e)=>{by[k]+=e;x+=e;while(l<300&&x>=REQ[l]){x-=REQ[l];const o=l;l=p.burn&&l<285?Math.min(l+2,285):l+1;if(p.burn&&l===284)l=285;for(let i=o+1;i<=l;i++)pts+=LVPT(i)}if(l>=300){l=300;x=0}};
+  // 교환권·블루베리는 도중 레벨업을 반영하려고 나눠서 사용
+  const coups=c=>{for(let i=0;i<c&&l<300;i+=100)gain('상급 EXP 교환권',coupon(l)*Math.min(100,c-i))},berries=c=>{for(let i=0;i<c&&l<300;i++)gain('블루베리 농장',berry(l))};
+  let d=from,first=true;berries(p.berryNow);coups(p.coupNow);
+  while(d<=END&&l<300){
+    const dow=pd(d).getUTCDay();
+    gain('사냥',p.huntMob*MOB[l]*p.runs/7*mult);if(l>=300)break;
+    gain('몬스터파크',(p.parkExp||pick(PARK,l)[1])*(1+(p.parkBonus+(p.engine?engPark(d):0))/100)*(2+p.paid)*(dow===0?1.5:1));
+    if(p.quest)gain('일일 퀘스트',QUEST.filter(q=>l>=q[0]).reduce((s,q)=>s+q[1],0));
+    if(dow===4||(first&&p.thisWeek))if(l<300){const e=epicAt(p.epicSel,l);gain('에픽 던전',epicBase(e,l)*([1,5,9][p.epicLv]+(p.engine?engEpic(d):0)));coups(p.coup);berries(p.berryWk)}
+    first=false;path.push([d,l+(l<300?x/REQ[l]:0)]);if(!hit&&l>=p.goal)hit=d;d=addD(d,1);
+  }
+  return {l,pct:l<300?x/REQ[l]*100:0,by,pts,path,hit};
+}
+/* 가계부와 같은 규칙으로 날짜별 수익 계산 (읽기만 함) */
+const readJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+function ledger(sv){
+  const S=readJ(sv==='chal'?'maple-ledger:chal:v1':'maple-ledger:v1',null);if(!S||!S.records)return null;
+  const M=sv==='chal'?readJ('maple-ledger:v1',{}):{},set=S.settings||{},R=S.records;
+  const dates=Object.keys(R).filter(d=>{const r=R[d];return r.meso!=null||r.mp!=null||r.frag!=null||r.imp}).sort(),by={};
+  dates.forEach(d=>by[d]={});
+  for(const c of ['meso','mp','frag']){const H={};let nh=null,nd=null;
+    for(let i=dates.length-1;i>=0;i--){const r=R[dates[i]],h=r[c]!=null?r[c]:nh!=null&&nd!=null?nh-nd:null;H[dates[i]]=h;nh=h;nd=r.imp?r.imp[c]||0:r[c]==null?0:null}
+    let ph=null;for(const d of dates){const r=R[d];let h=H[d],dl;if(r.imp){dl=r.imp[c]||0;if(h==null&&ph!=null)h=ph+dl}else if(r[c]==null){dl=0;if(h==null)h=ph}else{dl=ph!=null?r[c]-ph:null;h=r[c]}by[d][c]=dl;if(h!=null)ph=h}}
+  let prev=null;const out={};
+  for(const d of dates){const r=R[d],o=by[d],mpr=r.mpPer1e8??set.mpPer1e8,mv=mpr?1e8/mpr:0,fp=r.fragPrice??set.fragPrice??0;
+    let conv=r.imp&&r.imp.conv!=null?r.imp.conv:o.meso!=null&&o.mp!=null&&o.frag!=null?o.meso+o.frag*fp+(sv==='chal'?o.mp*mv:0):null,xf=0;
+    if(sv==='chal')for(const y in M.records||{}){const t=M.records[y].toMp;if(!t||y>d||(prev&&y<=prev))continue;const mr=M.records[y].mpPer1e8||(M.settings||{}).mpPer1e8;xf+=mr&&mv?t/1e8*mr*mv:t}
+    if(conv!=null)out[d]=conv+(r.used||0)+(r.toMp||0)-xf;prev=d}
+  return {days:out,rate:set.mpPer1e8||null};
+}
+/* ===== 저장 ===== */
+const KEY='maple-planner:v1';
+const DEF={lv:260,pct:0,goal:285,burn:true,huntPct:0,huntLv:260,runs:7,paid:0,parkBonus:0,quest:true,epicSel:'자동 (갈 수 있는 최고)',engine:true,parkExp:'',coupNow:0,berryNow:0,berryWk:0,epicLv:0,bossDef:'300',spare:'',shining:false,extraP:'',extraAP:'',cls:'',costs:{},bosses:{},ch:null,thisWeek:true,coup:0,rate:'',mobs:0,bossPt:0,tier:'골드',curPt:0,goalTier:'마스터',erdaUse:0,fragUse:0,gearBudget:'',gear:[],spend:[],acct:[['유니온 레벨','','',''],['유니온 아티팩트','','',''],['유니온 챔피언','','',''],['어센틱 심볼','','',''],['HEXA 스킬','','',''],['HEXA 스탯','','',''],['하이퍼 스탯','','',''],['어빌리티','','',''],['링크 스킬','','',''],['환산 주스탯','','',''],['헥사 환산','','','']]};
+let S=Object.assign(structuredClone(DEF),readJ(KEY,{}));
+const $=i=>document.getElementById(i),n=v=>{const x=parseFloat(String(v??'').replace(/[,\s억%]/g,''));return isFinite(x)?x:0};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cm=x=>Math.round(x).toLocaleString('ko-KR'),ex=x=>x>=1e12?(x/1e12).toFixed(2)+'조':x>=1e8?cm(x/1e8)+'억':cm(x),ek=x=>(x/1e8).toFixed(2)+'억';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('이 브라우저에 저장하지 못했어요')}};
+const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),2200)};
+const F=(k,t,o={})=>o.opts?`<label>${t}<select data-k="${k}">${o.opts.map(v=>Array.isArray(v)?`<option value="${v[0]}">${v[1]}</option>`:`<option>${v}</option>`).join('')}</select></label>`:o.ck?`<label class="ck"><input type="checkbox" data-k="${k}">${t}</label>`:`<label>${t}<input data-k="${k}" inputmode="decimal" placeholder="${o.ph||''}"></label>`;
+const st=(a,b,c='')=>`<div><small>${a}</small><div class="big">${b}</div>${c?`<small>${c}</small>`:''}</div>`;
+$('lvIn').innerHTML=F('lv','현재 레벨 (260~299)')+F('pct','현재 경험치 (%)')+F('goal','목표 레벨')+F('huntPct','재획 1회에 오른 %')+F('huntLv','그때 레벨')+F('runs','일주일 재획 횟수')+F('epicSel','에픽 던전',{opts:['자동 (갈 수 있는 최고)',...Object.keys(EPIC)]})+F('epicLv','에픽 던전 EXP 보너스',{opts:[[0,'안 함'],[1,'1단계 (+4배)'],[2,'2단계 (+8배)']]})+F('paid','몬파 유료 입장 (하루 0~5회)')+F('parkBonus','보약 등 몬파 경험치 보너스 (%)')+F('parkExp','몬파 1회 경험치 직접 입력 (억)',{ph:'비우면 자동'})+F('coup','상급 EXP 교환권 (주당 장수)')+F('coupNow','지금 가진 상급 EXP 교환권')+F('berryNow','지금 가진 블루베리 입장권')+F('berryWk','매주 얻는 블루베리 입장권')+F('burn','버닝 BEYOND 적용',{ck:1})+F('quest','그란디스 일일 퀘스트',{ck:1})+F('engine','러스티의 증기 엔진 튜닝',{ck:1})+F('thisWeek','이번 주 에픽·교환권 남음',{ck:1});
+$('mpIn').innerHTML=F('rate','메소마켓 (1억당 메포)');
+$('evIn').innerHTML=F('tier','지금 티어',{opts:TIERS.map(t=>t[0])})+F('mobs','일주일 사냥 마릿수')+F('bossPt','보스로 얻는 서플라이 포인트')+F('curPt','지금 챌린저스 포인트')+F('goalTier','목표 티어',{opts:TIERS.map(t=>t[0])})+F('fragUse','시즌 중 쓸 솔 에르다 조각')+F('erdaUse','시즌 중 쓸 솔 에르다');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function params(){const lv=clamp(Math.floor(n(S.lv))||260,260,299),r=v=>REQ[clamp(Math.floor(n(v))||260,260,299)];
+ return {lv,pct:clamp(n(S.pct),0,99.999),goal:clamp(n(S.goal),261,300),burn:S.burn,huntMob:r(S.huntLv)*n(S.huntPct)/100/MOB[clamp(Math.floor(n(S.huntLv))||260,260,299)],runs:n(S.runs),paid:clamp(n(S.paid),0,5),parkBonus:n(S.parkBonus),quest:S.quest,epicSel:S.epicSel,engine:S.engine,parkExp:n(S.parkExp)*1e8,coupNow:clamp(n(S.coupNow),0,1e5),berryNow:clamp(n(S.berryNow),0,500),berryWk:clamp(n(S.berryWk),0,100),epicLv:+S.epicLv,coup:clamp(n(S.coup),0,1e5),thisWeek:S.thisWeek}}
+let svr='chal',wkS=wk(today()),SIM=null;
+function chart(r){const P=r.path;if(P.length<2)return'';const W=900,H=250,L=44,R=14,T=12,B=28,lo=Math.floor(P[0][1]),hi=Math.max(lo+2,Math.ceil(P.at(-1)[1])),X=i=>L+(W-L-R)*i/(P.length-1),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));let g='';const step=Math.max(1,Math.ceil((hi-lo)/5));
+ for(let v=lo;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ for(let i=0;i<5;i++){const j=Math.round((P.length-1)*i/4);g+=`<text x="${X(j)}" y="${H-6}" text-anchor="${i===0?'start':i===4?'end':'middle'}">${+P[j][0].slice(5,7)}/${+P[j][0].slice(8)}</text>`}
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="시즌 종료까지 예상 레벨">${g}<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${P.map((p,i)=>X(i).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/></svg>`}
+const mdk=d=>d?`${+d.slice(5,7)}월 ${+d.slice(8)}일`:'시즌 안에 못 닿음';
+function render(){
+ const p=params(),t=today(),r=SIM=simulate(p,t),a=simulate(p,t,1.2),b=simulate(p,t,.8);
+ const done=p.lv>=p.goal;
+ $('lvOut').innerHTML=st(`${p.goal}레벨 도달`,done?'이미 도달':mdk(r.hit),done?'':`사냥량 ±20%: ${mdk(a.hit)} ~ ${mdk(b.hit)}`)+st('시즌 종료(3월 17일) 예상',`Lv.${r.l} ${r.l<300?r.pct.toFixed(1)+'%':''}`)+st('레벨 미션 포인트',cm(r.pts),'지금 레벨 이후로 얻는 점수');
+ $('chart').innerHTML=chart(r);
+ const tot=Object.values(r.by).reduce((x,y)=>x+y,0)||1;
+ $('src').innerHTML='<tr><th>출처</th><th>시즌 종료까지 경험치</th><th>비중</th></tr>'+Object.entries(r.by).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<tr><td>${k}</td><td>${ex(v)}</td><td>${(v/tot*100).toFixed(1)}%</td></tr>`).join('');
+ $('lvNote').textContent=(p.huntMob?'':'재획 1회에 오른 %가 비어 있어 사냥은 0으로 계산했어요. ')+'사냥은 레벨이 오를 때 동레벨 사냥터로 옮긴다고 봅니다. 몬파는 도원경 경험치까지만 확인돼서, 더 높은 지역을 돈다면 1회 경험치를 직접 적어주세요. 증기 엔진 2단계의 일일 퀘스트 강화는 수치를 확인하지 못해 뺐습니다.';
+ // 메포
+ const L=ledger('chal'),rate=n(S.rate)||(L&&L.rate)||0,park=p.parkExp?[0,p.parkExp,'직접 입력']:pick(PARK,p.lv),pe=park[1]*(1+(p.parkBonus+(p.engine?engPark(t):0))/100),en=epicAt(p.epicSel,p.lv);
+ $('mpIn').querySelector('[data-k=rate]').placeholder=L&&L.rate?`가계부 ${L.rate}`:'예: 2303';
+ const rows=[[`몬스터파크 ${park[2]} (평일)`,600,pe],[`몬스터파크 ${park[2]} (일요일 1.5배)`,600,pe*1.5]];
+ for(const k in EPIC)if(p.lv>=EPIC[k][2]){const e=EPIC[k],v=epicBase(k,p.lv)*4;rows.push([`${k} 1단계`,e[0],v],[`${k} 1→2단계 추가분`,e[1]-e[0],v])}
+ rows.sort((x,y)=>y[2]/y[1]-x[2]/x[1]);
+ $('mpT').innerHTML='<tr><th>상품</th><th>메포</th><th>메소 환산</th><th>경험치</th><th>지금 레벨 기준</th><th>1,000메포당 경험치</th></tr>'+rows.map(x=>`<tr><td>${x[0]}</td><td>${cm(x[1])}</td><td>${rate?ek(x[1]/rate*1e8):'-'}</td>${x[2]?`<td>${ex(x[2])}</td><td>${(x[2]/REQ[p.lv]*100).toFixed(2)}%</td><td>${ex(x[2]/x[1]*1000)}</td>`:'<td colspan="3">레벨업 탭에 에픽 던전 %를 적어주세요</td>'}</tr>`).join('');
+ const pk=p.paid*7*600,ec=p.epicLv?[0,...EPIC[en]][p.epicLv]:0,sum=pk+(ec||0);
+ $('mpSum').innerHTML=st('몬스터파크',cm(pk),`하루 유료 ${p.paid}회`)+st('에픽 던전',ec==null?'가격 입력 필요':cm(ec),en+' '+['보너스 안 함','1단계','2단계'][p.epicLv])+st('주간 합계',cm(sum)+' 메포',rate?`약 ${ek(sum/rate*1e8)} 메소`:'메소마켓 시세를 적으면 메소로도 보여요');
+ // 이벤트
+ const ti=TIERS.find(x=>x[0]===S.tier),raw=n(S.mobs)*ti[2]+n(S.bossPt),pt=Math.min(CAP,raw),need=Math.max(0,CAP-n(S.bossPt))/ti[2];
+ const weeks=Math.floor((pd(END)-pd(wk(t)))/6048e5)+1;
+ $('evOut').innerHTML=st('이번 주 포인트',cm(pt),`상한의 ${(pt/CAP*100).toFixed(1)}%`)+st('상급 EXP 교환권',cm(Math.floor(pt/1e4)*6)+'장',`약 ${ex(Math.floor(pt/1e4)*6*coupon(p.lv))} 경험치`)+st('희미한 솔 에르다의 기운',Math.floor(pt/5e4)+'개')+st('솔 에르다 조각',Math.floor(pt/3e5)+'개',`남은 ${weeks}주 합계 ${Math.floor(pt/3e5)*weeks}개`)+st('상한까지 필요한 사냥',cm(need)+'마리',`${S.tier}: 마리당 ${ti[2]}포인트`);
+ const gt=TIERS.find(x=>x[0]===S.goalTier),left=Math.max(0,gt[1]-n(S.curPt)),bl=Math.max(0,left-r.pts);
+ $('tierOut').innerHTML=st(`${S.goalTier}까지`,cm(left)+'점')+st('레벨 미션으로',cm(Math.min(left,r.pts))+'점')+st('보스로 채울 점수',cm(bl)+'점',({'마스터':'힐데(노멀) 격파도 필요','그랜드마스터':'힐데(하드) 격파도 필요','챌린저':'힐데(익스트림) 격파도 필요'})[S.goalTier]||'');
+ const fu=n(S.fragUse),eu=n(S.erdaUse),fb=Math.min(10,Math.floor(fu/1000)),eb=Math.min(10,Math.floor(eu/20));
+ $('hexOut').innerHTML=st('조각 환급',fb*120+'개',fb<10?`${cm((fb+1)*1000-fu)}개 더 쓰면 +120개`:'전부 받음')+st('솔 에르다 환급',eb*2+'개',eb<10?`${(eb+1)*20-eu}개 더 쓰면 +2개`:'전부 받음');
+ // 템세팅
+ const G=S.gear.map((g,i)=>({i,name:g[0],c:n(g[1]),v:n(g[2])})).filter(g=>g.v>0).sort((x,y)=>x.c/x.v-y.c/y.v);
+ document.querySelectorAll('[data-eff]').forEach(td=>{const g=G.find(x=>x.i==td.dataset.eff);td.textContent=g?(g.c/g.v).toFixed(2)+'억':'-'});
+ let bud=n(S.gearBudget),cu=0,cv=0;
+ $('gearPlan').innerHTML='<tr><th>순서대로</th><th>1%당 비용</th><th>누적 비용</th><th>누적 상승</th><th>예산</th></tr>'+(G.length?G.map(g=>{const ok=!bud||cu+g.c<=bud;if(ok){cu+=g.c;cv=((1+cv/100)*(1+g.v/100)-1)*100}return `<tr><td>${esc(g.name)||'이름 없음'}</td><td>${(g.c/g.v).toFixed(2)}억</td><td>${ok?cu.toFixed(1)+'억':'-'}</td><td>${ok?'+'+cv.toFixed(2)+'%':'-'}</td><td class="${ok?'good':'bad'}">${ok?'가능':'초과'}</td></tr>`}).join(''):'<tr><td colspan="5">위에 후보와 데미지 상승률을 적으면 효율 순서가 나와요.</td></tr>');
+ renderMe();
+ // 주간
+ const wl=ledger(svr),we=addD(wkS,6),sp=S.spend.filter(x=>x[0]>=wkS&&x[0]<=we&&(x[5]||'chal')===svr),inr=wl?Object.keys(wl.days).filter(d=>d>=wkS&&d<=we):[],net=inr.reduce((s,d)=>s+wl.days[d],0);
+ const wr=wl&&wl.rate||rate,meso=sp.filter(x=>x[3]==='메소(억)').reduce((s,x)=>s+n(x[4])*1e8,0),mp=sp.filter(x=>x[3]==='메포').reduce((s,x)=>s+n(x[4]),0),cash=sp.filter(x=>x[3]==='원').reduce((s,x)=>s+n(x[4]),0),mpm=wr?mp/wr*1e8:0,add=meso+(svr==='chal'?mpm:0);
+ $('wkL').textContent=`${mdk(wkS)} ~ ${mdk(we)}`;
+ $('wkOut').innerHTML=st('번 돈',wl&&inr.length?ek(net+add):'-','가계부 증감 + 아래 지출')+st('쓴 돈',ek(meso+mpm),`메소 ${ek(meso)} · 메포 ${cm(mp)}${cash?` · ${cm(cash)}원`:''}`)+st('남은 증감',wl&&inr.length?`<span class="${net<0?'bad':'good'}">${net>0?'+':''}${ek(net)}</span>`:'-',`가계부 기록 ${inr.length}일`);
+ $('wkNote').textContent=wl?'가계부 수익은 보유량 차이라서 쓴 돈이 이미 빠져 있어요. 그래서 여기 적은 지출을 다시 더해 실제로 번 돈을 구합니다. 가계부에 ‘사용’이나 ‘메포 전환’으로 이미 적은 돈은 여기에 또 적지 마세요.':'이 브라우저에서 가계부 기록을 찾지 못했어요. havati-k.github.io에 올린 뒤 가계부를 쓰는 브라우저로 열면 자동으로 읽습니다.';
+ const cat={};sp.forEach(x=>{const o=cat[x[1]]??={m:0,p:0,w:0};x[3]==='메포'?o.p+=n(x[4]):x[3]==='원'?o.w+=n(x[4]):o.m+=n(x[4])*1e8});
+ $('spC').innerHTML='<tr><th>분류</th><th>메소</th><th>메포</th><th>현금</th></tr>'+(Object.keys(cat).length?Object.entries(cat).map(([k,o])=>`<tr><td>${esc(k)}</td><td>${ek(o.m)}</td><td>${cm(o.p)}</td><td>${cm(o.w)}원</td></tr>`).join(''):'<tr><td colspan="4">이번 주 지출이 아직 없어요.</td></tr>');
+}
+/* ===== 넥슨 Open API ===== */
+const KEYK='maple-planner:apikey',API='https://open.api.nexon.com/maplestory/v1/';
+const getKey=()=>$('apiKey').value.trim();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const ERR={OPENAPI00001:'넥슨 서버 오류예요. 잠시 뒤 다시 해주세요.',OPENAPI00002:'이 키로는 볼 수 없는 정보예요.',OPENAPI00003:'캐릭터를 찾지 못했어요. 이름을 확인하거나 게임에 한 번 접속해주세요.',OPENAPI00004:'이름이나 요청 값이 올바르지 않아요.',OPENAPI00005:'API 키가 올바르지 않아요.',OPENAPI00006:'요청 주소가 바뀌었어요.',OPENAPI00007:'호출 한도를 넘었어요. 잠시 뒤 다시 해주세요.',OPENAPI00009:'데이터를 준비 중이에요. 잠시 뒤 다시 해주세요.',OPENAPI00010:'게임 점검 중이에요.',OPENAPI00011:'API 점검 중이에요.'};
+let lastCall=0;
+async function api(path,q={}){
+  if(!getKey())throw new Error('API 키를 먼저 넣어주세요.');
+  const gap=lastCall+230-Date.now();lastCall=Math.max(Date.now(),lastCall+230);if(gap>0)await wait(gap);
+  let r;try{r=await fetch(API+path+'?'+new URLSearchParams(q),{headers:{'x-nxopen-api-key':getKey()}})}catch(e){throw new Error('넥슨 API에 연결하지 못했어요. 대화창 미리보기에서는 막힐 수 있으니 GitHub 페이지에서 열어주세요.')}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(ERR[j.error&&j.error.name]||`넥슨 API 오류 (${r.status})`);return j}
+let CHARS=[];
+async function loadList(){const j=await api('character/list');CHARS=(j.account_list||[]).flatMap(a=>a.character_list||[]).filter(c=>c.character_level>=200).sort((a,b)=>b.character_level-a.character_level);
+  $('chSel').innerHTML=CHARS.map(c=>`<option value="${esc(c.ocid)}">${esc(c.character_name)} · ${esc(c.world_name)} · Lv.${c.character_level} ${esc(c.character_class)}</option>`).join('')||'<option value="">200레벨 이상 캐릭터가 없어요</option>';renderPick()}
+/* ===== 옵션 읽기 ===== */
+const Z=()=>({main:0,sub:0,mainP:0,subP:0,att:0,attP:0,dmg:0,cd:0,ied:[],lv9:0});
+const INTC='아크메이지 비숍 플레임위자드 배틀메이지 에반 루미너스 일리움 라라 키네시스',DEXC='보우마스터 신궁 패스파인더 윈드브레이커 메르세데스 와일드헌터 카인 메카닉 캡틴 엔젤릭버스터',LUKC='나이트로드 섀도어 듀얼블레이더 듀얼블레이드 나이트워커 팬텀 카데나 칼리 호영';
+function kind(cl){const c=String(cl||'').replace(/\s|\(.*/g,''),has=l=>l.split(' ').some(x=>c.startsWith(x));if(c.startsWith('제논')||c.startsWith('데몬어벤져'))return null;return has(INTC)?['INT','LUK','마력']:has(DEXC)?['DEX','STR','공격력']:has(LUKC)?['LUK','DEX','공격력']:['STR','DEX','공격력']}
+function addOpt(o,t,K,lv,sg=1){t=String(t||'').trim();if(!t)return o;const m=t.match(/([+-]?\d+(?:\.\d+)?)\s*(%?)\s*(?:증가)?$/);if(!m)return o;const v=+m[1]*sg,pc=!!m[2],h=t.slice(0,m.index);
+  if(/\d+\s*레벨\s*당/.test(h)){if(h.includes(K[0]))o.main+=v*Math.floor(lv/9);return o}
+  if(/일반 몬스터|스킬|재사용|HP|MP|확률|획득|점프|이동/.test(h))return o;
+  if(/방어율/.test(h)){if(pc)o.ied.push(v);return o}
+  if(/크리티컬 데미지/.test(h)){o.cd+=v;return o}
+  if(/데미지/.test(h)){o.dmg+=v;return o}
+  if(/올스탯/.test(h)){if(pc){o.mainP+=v;o.subP+=v}else{o.main+=v;o.sub+=v}return o}
+  if(h.includes(K[2])){pc?o.attP+=v:o.att+=v;return o}
+  if(h.includes(K[0]))pc?o.mainP+=v:o.main+=v;if(h.includes(K[1]))pc?o.subP+=v:o.sub+=v;return o}
+const optsOf=(list,K,lv,sg=1,o=Z())=>{list.flatMap(t=>String(t||'').split(/,|\n/)).forEach(t=>addOpt(o,t,K,lv,sg));return o};
+const statKey={STR:'str',DEX:'dex',INT:'int',LUK:'luk'};
+function itemVec(it,K,lv){const o=optsOf([...it.pot,...it.add],K,lv);o.main+=it.main;o.sub+=it.sub;o.att+=it.att;o.mainP+=it.all;o.subP+=it.all;o.dmg+=it.boss+it.dmg;if(it.ied)o.ied.push(it.ied);return o}
+/* ===== 데미지 모델 ===== */
+function model(){const c=S.ch;if(!c)return null;const K=kind(c.cls);if(!K)return null;const g=k=>n(c.stat[k]);
+  let P=n(S.extraP),SP=n(S.extraP),AP=n(S.extraAP);for(const it of c.items){const v=itemVec(it,K,c.lv);P+=v.mainP;SP+=v.subP;AP+=v.attP}
+  for(const x of c.sets){const v=optsOf(x.full.filter(f=>f[0]<=x.cnt).map(f=>f[1]),K,c.lv);P+=v.mainP;SP+=v.subP;AP+=v.attP}
+  const main=g(K[0]),sub=g(K[1]),att=g(K[2]),fix=Math.min(main*.95,c.fix[K[0]]||0),fixS=Math.min(sub*.95,c.fix[K[1]]||0);
+  return {K,P,SP,AP,fix,fixS,main,sub,attT:att,bm:(main-fix)/(1+P/100),bs:(sub-fixS)/(1+SP/100),ba:att/(1+AP/100),dmg:g('데미지')+g('보스 몬스터 데미지'),cd:g('크리티컬 데미지'),ied:g('방어율 무시'),def:n(S.bossDef)||300}}
+const powr=(m,d)=>{const main=(m.bm+d.main)*(1+(m.P+d.mainP)/100)+m.fix+(d.fixMain||0),sub=(m.bs+d.sub)*(1+(m.SP+d.subP)/100)+m.fixS,att=(m.ba+d.att)*(1+(m.AP+d.attP)/100);
+  let rem=1-m.ied/100;for(const i of d.ied)rem*=i>=0?1-i/100:1/(1+i/100);
+  return (4*main+sub)*att*(1+(m.dmg+d.dmg)/100)*(1.35+(m.cd+d.cd)/100)*Math.max(.0001,1-m.def/100*rem)};
+const gainP=(m,d)=>(powr(m,d)/powr(m,Z())-1)*100;
+const diff=(a,b)=>{const o=Z();for(const k of ['main','sub','mainP','subP','att','attP','dmg','cd'])o[k]=b[k]-a[k];o.ied=[...b.ied,...a.ied.map(x=>-x)];return o};
+const eqStat=(m,g)=>{const one=gainP(m,{...Z(),fixMain:100});return one>0?g/one*100:0};
+/* ===== 스타포스 ===== */
+const SFP={12:.42,13:.3675,14:.315,15:.315,16:.315,17:.1575,18:.1575,19:.1575,20:.315,21:.1575},SFD={15:.02055,16:.02055,17:.0674,18:.0674,19:.08425,20:.10275,21:.12637},SFK={10:571,11:314,12:214,13:157,14:107,15:200,16:200,17:150,18:70,19:45,20:200,21:125};
+const SFP2={0:.9975,1:.945,2:.8925,3:.8925,4:.84,5:.7875,6:.735,7:.6825,8:.63,9:.5775,10:.525,11:.4725};
+function sfCost(L,a,b,spare,shine){const E={},B={};L=Math.floor(L/10)*10;let c=0,d=0;for(let s=0;s<b;s++){const base=(1000+(s<10?L**3*(s+1)/36:L**3*(s+1)**2.7/SFK[s]))*(shine?.7:1),q=(SFD[s]||0)*(shine?.7:1);let bk=spare,bb=1;for(let i=12;i<s;i++){bk+=E[i];bb+=B[i]}E[s]=(base+q*bk)/(SFP[s]||SFP2[s]);B[s]=q*bb/(SFP[s]||SFP2[s]);if(s>=a){c+=E[s];d+=B[s]}}return {cost:c,boom:d}}
+const band=L=>L>=250?250:L>=200?200:L>=160?160:L>=150?150:L>=140?140:L>=130?130:0;
+const SFS={130:7,140:9,150:11,160:13,200:15,250:17},SFA={130:7,140:8,150:9,160:10,200:12,250:14};
+function sfGain(L,a,b){const k=band(L);let st=0,at=0;for(let s=a;s<b;s++){if(s<5)st+=2;else if(s<15)st+=3;else{st+=SFS[k];at+=SFA[k]+[0,1,2,3,4,5,7][s-15]}}return {st,at}}
+const NOSTAR=/보조무기|엠블렘|뱃지|훈장|포켓|기계|안드로이드/,WSE=/무기|엠블렘/;
+function recs(m){const out=[],c=S.ch,sp=n(S.spare)*1e8;
+  for(const it of c.items){const tag=it.exp?' (기간제)':'';
+    if(!NOSTAR.test(it.slot)&&it.slot!=='무기'&&band(it.lv)&&it.star<22&&!it.noljang&&!/타일런트/.test(it.name))for(const t of [17,18,20,22].filter(t=>t>it.star&&t<=(it.lv<138?20:22)).slice(0,3)){const g=sfGain(it.lv,it.star,t),r=sfCost(it.lv,it.star,t,sp,S.shining);out.push({key:null,name:`${it.name}${tag} ${it.star}→${t}성`,g:gainP(m,{...Z(),main:g.st,sub:g.st,att:g.at}),cost:r.cost/1e8,boom:r.boom})}
+    if(!it.pot.length)continue;const old=optsOf(it.pot,m.K,c.lv),hi=it.lv>200?[13,10]:[12,9],att=WSE.test(it.slot);
+    const line=att?m.K[2]:m.K[0],opts=[[`${line} ${hi[0]}·${hi[1]}·${hi[1]}%`,[hi[0],hi[1],hi[1]].map(v=>`${line} +${v}%`)]];
+    if(att&&it.slot!=='엠블렘')opts.push([`보공 40·30% + ${line} ${hi[1]}%`,['보스 몬스터 공격 시 데미지 +40%','보스 몬스터 공격 시 데미지 +30%',`${line} +${hi[1]}%`]]);
+    if(it.slot==='장갑')opts.push([`크뎀 8·8% + ${line} ${hi[1]}%`,['크리티컬 데미지 +8%','크리티컬 데미지 +8%',`${line} +${hi[1]}%`]]);
+    for(const [nm,l] of opts){const g=gainP(m,diff(old,optsOf(l,m.K,c.lv)));if(g>.05){const key=it.slot+'|'+nm;out.push({key,name:`${it.name}${tag} 잠재 ${nm}`,g,cost:n(S.costs[key])||null})}}}
+  return out.sort((a,b)=>(a.cost==null)-(b.cost==null)||(a.cost!=null?a.cost/a.g-b.cost/b.g:b.g-a.g))}
+/* ===== 하이퍼 스탯 ===== */
+const HC=[0,1,2,4,8,10,15,20,25,30,35,50,65,80,95,110],HCUM=HC.map((_,i)=>HC.slice(0,i+1).reduce((a,b)=>a+b,0)),HB=l=>l<=5?l*3:15+(l-5)*4;
+function hyperOpt(m){const h=S.ch.hyper,K=m.K,find=re=>h.list.find(x=>re.test(x[0]))||['',0];
+  const T=[['주스탯 '+K[0],new RegExp('^'+K[0]+'$'),l=>({fixMain:l*30})],['크리티컬 데미지',/크리티컬 데미지/,l=>({cd:l})],['데미지',/^데미지/,l=>({dmg:l*3})],['보스 몬스터 데미지',/보스/,l=>({dmg:HB(l)})],['방어율 무시',/방어율/,l=>({ied:l*3})],['공격력/마력',/공격력/,l=>({att:l*3})]];
+  const cur=T.map(t=>find(t[1])[1]);let pts=h.remain;cur.forEach(l=>pts+=HCUM[l]);
+  // 지금 하이퍼 스탯을 뺀 상태를 기준으로 다시 배분
+  const b={...m,fix:m.fix-cur[0]*30,cd:m.cd-cur[1],dmg:m.dmg-cur[2]*3-HB(cur[3]),ied:(1-(1-m.ied/100)/(1-cur[4]*3/100))*100,ba:m.ba-cur[5]*3};
+  const val=(lv)=>{const d=Z();d.fixMain=lv[0]*30;d.cd=lv[1];d.dmg=lv[2]*3+HB(lv[3]);if(lv[4])d.ied=[lv[4]*3];d.att=lv[5]*3;return powr(b,d)};
+  const z=[0,0,0,0,0,0],v0=val(z),lg=i=>HCUM.map((_,l)=>{const x=[...z];x[i]=l;return Math.log(val(x)/v0)});
+  const dm={};for(let i=0;i<=15;i++)for(let j=0;j<=15;j++){const c=HCUM[i]+HCUM[j],x=[...z];x[2]=i;x[3]=j;const v=Math.log(val(x)/v0);if(c<=pts&&(!dm[c]||dm[c][0]<v))dm[c]=[v,i,j]}
+  let best=Array.from({length:pts+1},()=>[0,z]);best=best.map((_,p)=>{let r=[0,z];for(const c in dm)if(+c<=p&&dm[c][0]>r[0])r=[dm[c][0],[0,0,dm[c][1],dm[c][2],0,0]];return r});
+  for(const i of [0,1,4,5]){const g=lg(i);best=best.map((_,p)=>{let r=best[p];for(let l=1;l<=15&&HCUM[l]<=p;l++){const q=best[p-HCUM[l]],v=q[0]+g[l];if(v>r[0]+1e-12){const x=[...q[1]];x[i]=l;r=[v,x]}}return r})}
+  return {names:T.map(t=>t[0]),cur,opt:best[pts][1],pts,gain:(val(best[pts][1])/val(cur)-1)*100}}
+/* ===== 캐릭터 불러오기 ===== */
+async function loadChar(){const msg=t=>$('apiMsg').textContent=t;let id=$('chSel').value;const nm=$('chName').value.trim();
+  if(nm){msg('캐릭터를 찾는 중…');id=(await api('id',{character_name:nm})).ocid}if(!id)throw new Error('캐릭터를 고르거나 이름을 적어주세요.');
+  const need=['character/basic','character/stat','character/item-equipment','character/hyper-stat','character/set-effect','character/symbol-equipment'],opt=['user/union','user/union-raider','user/union-champion','character/ability','character/hexamatrix-stat'],R={};let miss=[];
+  for(const p of [...need,...opt]){msg(`불러오는 중… ${Object.keys(R).length+1}/${need.length+opt.length}`);try{R[p]=await api(p,{ocid:id})}catch(e){if(need.includes(p))throw e;R[p]={};miss.push(p.split('/')[1])}}
+  const B=R[need[0]],E=R[need[2]],H=R[need[3]],pn=H.use_preset_no||'1',stat={};(R[need[1]].final_stat||[]).forEach(x=>stat[x.stat_name]=x.stat_value);
+  const K=kind(B.character_class)||['STR','DEX','공격력'],num=v=>n(v),pot=(i,a)=>[1,2,3].map(j=>i[a+j]).filter(Boolean);
+  const items=(E.item_equipment||[]).map(i=>{const t=i.item_total_option||{},e=i.item_etc_option||{},x=i.item_add_option||{},ba=i.item_base_option||{},ak=K[2]==='마력'?'magic_power':'attack_power';return {slot:i.item_equipment_slot,name:i.item_name,lv:num(ba.base_equipment_level),star:num(i.starforce),noljang:i.starforce_scroll_flag==='사용',scroll:`작 ${num(i.scroll_upgrade)}회 · ${K[0]} +${num(e[statKey[K[0]]])} ${K[2]} +${num(e[ak])}`,addo:`${K[0]} +${num(x[statKey[K[0]]])}${num(x[ak])?` ${K[2]} +${num(x[ak])}`:''}${num(x.all_stat)?` 올스탯 +${num(x.all_stat)}%`:''}`,pg:i.potential_option_grade||'',ag:i.additional_potential_option_grade||'',pot:pot(i,'potential_option_'),add:pot(i,'additional_potential_option_'),main:num(t[statKey[K[0]]]),sub:num(t[statKey[K[1]]]),att:num(t[ak]),all:num(t.all_stat),boss:num(t.boss_damage),dmg:num(t.damage),ied:num(t.ignore_monster_armor),exp:i.date_expire&&i.date_expire!=='expired'?i.date_expire.slice(0,10):''}});
+  const hy={list:(H['hyper_stat_preset_'+pn]||[]).map(x=>[x.stat_type,x.stat_level]),remain:num(H[`hyper_stat_preset_${pn}_remain_point`])},fix={STR:0,DEX:0,INT:0,LUK:0};
+  (R[need[5]].symbol||[]).forEach(y=>{for(const k in fix)fix[k]+=num(y['symbol_'+statKey[k]])});hy.list.forEach(([a,l])=>{if(a in fix)fix[a]+=l*30});
+  const ur=R['user/union-raider'];[...(ur.union_raider_stat||[]),...(ur.union_occupied_stat||[]),...(ur.union_state_stat||[])].forEach(t=>{const v=(String(t).match(/\d+/)||[0])[0];if(!/%/.test(t))for(const k in fix)if(new RegExp(`(^|[ ,])${k}([ ,]|$)`).test(t))fix[k]+=+v});
+  S.ch={name:B.character_name,world:B.world_name,cls:B.character_class,lv:B.character_level,pct:num(B.character_exp_rate),at:new Date().toLocaleString('ko-KR'),stat,items,hyper:hy,fix,sets:(R[need[4]].set_effect||[]).map(x=>({name:x.set_name,cnt:x.total_set_count,full:(x.set_option_full||[]).map(f=>[f.set_count,f.set_option])}))};
+  if(S.ch.lv>=260&&S.ch.lv<300){S.lv=S.ch.lv;S.pct=S.ch.pct}
+  const put=(k,v)=>{if(v==null||v==='')return;const r=S.acct.find(x=>x[0]===k);r?r[1]=String(v):S.acct.push([k,String(v),'','API'])};
+  const u=R['user/union'];put('유니온 레벨',u.union_level&&`${u.union_level} (${u.union_grade||''})`);put('유니온 아티팩트',u.union_artifact_level);put('유니온 챔피언',(R['user/union-champion'].union_champion||[]).map(x=>`${x.champion_name} ${x.champion_grade}`).join(', '));
+  put('어센틱 심볼',(R[need[5]].symbol||[]).filter(y=>/어센틱/.test(y.symbol_name)).map(y=>`${y.symbol_name.split(':').pop().trim()} ${y.symbol_level}`).join(', '));put('어빌리티',(R['character/ability'].ability_info||[]).map(x=>x.ability_value).join(' / '));put('하이퍼 스탯',hy.list.filter(x=>x[1]).map(x=>x.join(' ')).join(', '));put('전투력',stat['전투력']&&cm(n(stat['전투력'])));
+  save();fill();tables();simFill();render();msg(`${S.ch.name} 정보를 불러왔어요.${miss.length?' 일부 항목은 받지 못했습니다: '+miss.join(', '):''}`)}
+/* ===== 보스 ===== */
+const PRICE=`자쿰 카오스 404|피에르 카오스 408|반반 카오스 407|블러디퀸 카오스 407|벨룸 카오스 464|매그너스 하드 428|파풀라투스 카오스 655|스우 노멀 835|데미안 노멀 875|가디언엔젤슬라임 노멀 1270|루시드 이지 1490|윌 이지 1610|루시드 노멀 1780|윌 노멀 2050|더스크 노멀 2200|듄켈 노멀 2370|데미안 하드 4640|스우 하드 4890|루시드 하드 5970|더스크 카오스 6630|진힐라 노멀 6760|가디언엔젤슬라임 카오스 7130|윌 하드 7320|듄켈 하드 8960|진힐라 하드 10000|선택받은세렌 노멀 16700|감시자칼로스 이지 23800|최초의대적자 이지 26100|선택받은세렌 하드 30200|카링 이지 32000|벨로나 이지 39600|감시자칼로스 노멀 47900|최초의대적자 노멀 53200|스우 익스트림 54500|찬란한흉성 노멀 57600|카링 노멀 59300|벨로나 노멀 82400|림보 노멀 99500|감시자칼로스 카오스 123000|발드릭스 노멀 132000|최초의대적자 하드 139000|유피테르 노멀 156000|카링 하드 156000|선택받은세렌 익스트림 184000|림보 하드 238500|찬란한흉성 하드 267800|벨로나 하드 295000|발드릭스 하드 307800|감시자칼로스 익스트림 410400|최초의대적자 익스트림 471200|카링 익스트림 484500|유피테르 하드 538700|림보 익스트림 750000|발드릭스 익스트림 960000`.split('|').map(x=>x.split(' ')).reduce((o,x)=>(o[x[0]+'|'+x[1]]=x[2]*1e4,o),{});
+const DIF={easy:'이지',normal:'노멀',hard:'하드',chaos:'카오스',extreme:'익스트림'},ALI={'세렌':'선택받은세렌','칼로스':'감시자칼로스','대적자':'최초의대적자','흉성':'찬란한흉성','블러디 퀸':'블러디퀸'};
+const bkey=(a,d)=>{a=String(a).replace(/\s/g,'');a=ALI[a]||a;d=DIF[String(d).toLowerCase()]||d;return a+'|'+d};
+async function loadBoss(){const ids=[...document.querySelectorAll('[data-pk]:checked')].map(x=>x.dataset.pk);if(!ids.length)throw new Error('캐릭터를 하나 이상 골라주세요.');let i=0,bad=[];
+  for(const id of ids){const c=CHARS.find(x=>x.ocid===id);$('bsMsg').textContent=`불러오는 중… ${++i}/${ids.length}`;try{const j=await api('scheduler/character-state',{ocid:id}),old=(S.bosses[c.character_name]||{}).list||[];
+    const l=(j.boss_contents||[]).filter(b=>b.registration_flag==='true'||b.complete_flag==='true').map(b=>{const k=bkey(b.content_name,b.difficulty),o=old.find(x=>x[0]===k);return [k,o?o[1]:1,b.complete_flag==='true']});
+    S.bosses[c.character_name]={world:c.world_name,list:l}}catch(e){bad.push(`${c.character_name}(${e.message})`)}}
+  save();render();$('bsMsg').textContent=bad.length?'받지 못한 캐릭터: '+bad.join(', '):`${ids.length}명을 불러왔어요. 스케줄러에 등록했거나 처치한 보스만 나옵니다.`}
+function renderPick(){$('bsPick').innerHTML=CHARS.length?`<div class="grid">${CHARS.slice(0,40).map((c,i)=>`<label class="ck" style="padding:0"><input type="checkbox" data-pk="${esc(c.ocid)}" ${S.bosses[c.character_name]?'checked':''}>${esc(c.character_name)} (${esc(c.world_name)} ${c.character_level})</label>`).join('')}</div>`:'<p class="note" style="margin:0">‘내 캐릭터’ 탭에서 목록을 먼저 불러오면 여기서 고를 수 있어요.</p>'}
+function renderBoss(){const W={};for(const nm in S.bosses){const b=S.bosses[nm],w=W[b.world||'본 서버']??={all:[],done:0};for(const [k,pt,dn] of b.list){if(k.startsWith('검은마법사'))continue;const v=(PRICE[k]||0)/Math.max(1,n(pt)||1);w.all.push([v,dn])}}
+  $('bsSum').innerHTML=Object.entries(W).map(([w,o])=>{const t=o.all.sort((a,b)=>b[0]-a[0]).slice(0,90),sm=t.reduce((s,x)=>s+x[0],0),dn=t.filter(x=>x[1]).reduce((s,x)=>s+x[0],0);return st(esc(w)+' 주간',ek(sm),`결정석 ${o.all.length}개 · 이번 주 처치 ${ek(dn)}`)}).join('')||'<p class="note" style="margin:0">아직 캐릭터가 없어요. 스케줄러를 불러오거나 직접 추가하세요.</p>';
+  $('bsOut').innerHTML=Object.entries(S.bosses).map(([nm,b])=>{const tot=b.list.reduce((s,x)=>s+(x[0].startsWith('검은마법사')?0:(PRICE[x[0]]||0)/Math.max(1,n(x[1])||1)),0);return `<div class="card"><h2>${esc(nm)} <span class="note">${esc(b.world||'')} · ${b.list.length}마리 · ${ek(tot)}</span></h2><div class="wrap"><table><tr><th>보스</th><th>결정석</th><th>파티 인원</th><th>내 몫</th><th>이번 주</th><th></th></tr>${b.list.map((x,i)=>{const p=PRICE[x[0]];return `<tr><td>${esc(x[0].replace('|',' '))}</td><td>${x[0].startsWith('검은마법사')?'월간':p?cm(p/1e4)+'만':'가격 미확인'}</td><td><input aria-label="파티 인원" style="min-width:60px;width:64px" inputmode="numeric" data-bp="${esc(nm)}" data-i="${i}" value="${esc(x[1])}"></td><td>${p?ek(p/Math.max(1,n(x[1])||1)):'-'}</td><td class="${x[2]?'good':''}">${x[2]?'처치':'-'}</td><td><button class="btn" data-bd="${esc(nm)}" data-i="${i}">삭제</button></td></tr>`}).join('')}</table></div><p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap"><select data-ba="${esc(nm)}" style="width:auto;margin:0" aria-label="보스 추가"><option value="">보스 추가…</option>${Object.keys(PRICE).map(k=>`<option value="${k}">${k.replace('|',' ')}</option>`).join('')}</select><button class="btn" data-bx="${esc(nm)}">캐릭터 빼기</button></p></div>`}).join('')}
+/* ===== 화면 ===== */
+let SIMI=0,SIMV=null,REC=[];
+const simKeys=[['main','주스탯 합계'],['sub','부스탯 합계'],['att','공격력/마력 합계'],['all','추가옵션 올스탯 (%)'],['boss','보스 데미지 (%)'],['ied','방어율 무시 (%)']];
+function simFill(){const c=S.ch;if(!c||!c.items.length){$('simI').innerHTML='';$('simF').innerHTML='';SIMV=null;return}SIMI=Math.min(SIMI,c.items.length-1);$('simI').innerHTML=c.items.map((x,i)=>`<option value="${i}" ${i===SIMI?'selected':''}>${esc(x.slot)} · ${esc(x.name)} ${x.star}성</option>`).join('');
+  SIMV={...structuredClone(c.items[SIMI]),down:'',up:'',cost:'',nm:''};const so=k=>`<option value="">없음</option>`+c.sets.map(x=>`<option>${esc(x.name)}</option>`).join('');const inp=(k,t,v)=>`<label>${t}<input data-sm="${k}" value="${esc(v)}"></label>`;
+  $('simF').innerHTML=inp('nm','새 아이템 이름','')+simKeys.map(([k,t])=>inp(k,t,SIMV[k])).join('')+[0,1,2].map(i=>inp('pot'+i,`잠재 ${i+1}줄`,SIMV.pot[i]||'')).join('')+[0,1,2].map(i=>inp('add'+i,`에디셔널 ${i+1}줄`,SIMV.add[i]||'')).join('')+`<label>빠지는 세트 1개<select data-sm="down">${so()}</select></label><label>늘어나는 세트 1개<select data-sm="up">${so()}</select></label>`+inp('cost','비용 (억)','')}
+function simGain(m){const c=S.ch,a=itemVec(c.items[SIMI],m.K,c.lv),b=itemVec({...SIMV,...Object.fromEntries(simKeys.map(([k])=>[k,n(SIMV[k])])),dmg:c.items[SIMI].dmg},m.K,c.lv),d=diff(a,b);
+  const se=(nm,up)=>{const x=c.sets.find(y=>y.name===nm);if(!x)return;const f=x.full.find(f=>f[0]===(up?x.cnt+1:x.cnt));if(!f)return;const v=optsOf([f[1]],m.K,c.lv);for(const k of ['main','sub','mainP','subP','att','attP','dmg','cd'])d[k]+=v[k]*(up?1:-1);d.ied.push(...v.ied.map(i=>up?i:-i))};if(SIMV.down!==SIMV.up){se(SIMV.down,false);se(SIMV.up,true)}
+  return gainP(m,d)}
+function renderMe(){renderBoss();const c=S.ch,m=model();
+  const none='<p class="note" style="margin:0">‘내 캐릭터’ 탭에서 캐릭터를 불러오면 계산됩니다.</p>',ns='<p class="note" style="margin:0">제논과 데몬어벤져는 스탯 공식이 달라 아직 계산하지 못해요. 장비 현황은 볼 수 있습니다.</p>';
+  if(!c){$('meOut').innerHTML='';$('hyOut').innerHTML=none;$('recT').innerHTML=`<tr><td>${none}</td></tr>`;$('simOut').innerHTML=none;return}
+  const SH=['전투력','데미지','보스 몬스터 데미지','최종 데미지','크리티컬 데미지','방어율 무시'];
+  $('meOut').innerHTML=`<div class="card"><h2>${esc(c.name)} <span class="note">${esc(c.world)} · ${esc(c.cls)} · Lv.${c.lv} ${c.pct}% · ${esc(c.at)}</span></h2><div class="stat">${(m?[m.K[0],m.K[2]]:[]).concat(SH).map(k=>st(k,k==='전투력'||/STR|DEX|INT|LUK|력$/.test(k)?cm(n(c.stat[k])):n(c.stat[k])+'%')).join('')}</div></div>
+  ${m?`<div class="card"><h2>계산에 쓰는 값</h2><div class="stat">${st('주스탯 % 합계',m.P.toFixed(0)+'%','장비 잠재·추가옵션·세트')}${st('공격력/마력 % 합계',m.AP.toFixed(0)+'%')}${st('% 영향을 안 받는 주스탯',cm(m.fix),'심볼·하이퍼 스탯·유니온')}</div><p class="note">직업 스킬에서 오는 %는 API 값만으로 가려낼 수 없어요. ‘템세팅’ 탭에 아는 만큼 적으면 더 정확해집니다.</p></div>`:`<div class="card">${ns}</div>`}
+  <div class="card"><h2>장비</h2><div class="wrap"><table><tr><th>장비</th><th>스타포스</th><th>주문서</th><th>추가옵션</th><th>잠재능력</th><th>에디셔널</th></tr>${c.items.map(i=>`<tr><td><b>${esc(i.name)}</b><br><span class="note">${esc(i.slot)}${i.exp?' · '+esc(i.exp)+'까지':''}</span></td><td>${i.star}성${i.noljang?' (놀장)':''}</td><td>${esc(i.scroll)}</td><td>${esc(i.addo)}</td><td>${esc(i.pg)}<br>${i.pot.map(esc).join('<br>')}</td><td>${esc(i.ag)}<br>${i.add.map(esc).join('<br>')}</td></tr>`).join('')}</table></div></div>
+  <div class="card"><h2>세트 효과</h2><div class="wrap"><table><tr><th>세트</th><th>착용</th><th>다음 단계에서 얻는 효과</th></tr>${c.sets.map(x=>{const f=x.full.find(f=>f[0]>x.cnt);return `<tr><td>${esc(x.name)}</td><td>${x.cnt}개</td><td style="white-space:normal">${f?`${f[0]}세트: ${esc(f[1])}`:'마지막 단계'}</td></tr>`}).join('')}</table></div></div>`;
+  if(!m){$('hyOut').innerHTML=ns;$('recT').innerHTML=`<tr><td>${ns}</td></tr>`;$('simOut').innerHTML=ns;return}
+  const h=hyperOpt(m);$('hyOut').innerHTML=`<div class="stat">${st('바꾸면',(h.gain>=0?'+':'')+h.gain.toFixed(2)+'%','보스 데미지 기준')}${st('나눠 쓴 포인트',cm(h.pts),'다른 스탯에 쓴 포인트는 그대로 둠')}</div><div class="wrap" style="margin-top:12px"><table><tr><th>스탯</th><th>지금</th><th>추천</th></tr>${h.names.map((x,i)=>`<tr><td>${x}</td><td>${h.cur[i]}</td><td class="${h.opt[i]>h.cur[i]?'good':h.opt[i]<h.cur[i]?'bad':''}">${h.opt[i]}</td></tr>`).join('')}</table></div><p class="note">크리티컬 확률이 100%라고 보고 계산해요. 모자라면 크리티컬 확률부터 채우세요.</p>`;
+  REC=recs(m).slice(0,40);$('recT').innerHTML='<tr><th>바꿀 것</th><th>데미지 상승</th><th>주스탯 환산</th><th>비용 (억)</th><th>1%당</th><th></th></tr>'+REC.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>+${r.g.toFixed(2)}%</td><td>${cm(eqStat(m,r.g))}</td><td>${r.key?`<input aria-label="비용" data-cost="${esc(r.key)}" inputmode="decimal" placeholder="직접 입력" value="${esc(S.costs[r.key]||'')}">`:r.cost.toFixed(1)+(r.boom>.01?` <span class="note">파괴 ${r.boom.toFixed(1)}회</span>`:'')}</td><td>${r.cost?(r.cost/r.g).toFixed(1)+'억':'-'}</td><td><button class="btn" data-rec="${i}">후보로</button></td></tr>`).join('');
+  if(SIMV){const g=simGain(m);$('simOut').innerHTML=st('보스 데미지',(g>=0?'+':'')+g.toFixed(2)+'%')+st('주스탯 환산',(g>=0?'+':'')+cm(eqStat(m,g)))+st('1%당 비용',g>0&&n(SIMV.cost)?(n(SIMV.cost)/g).toFixed(1)+'억':'-')}}
+function brief(){const c=S.ch;return c&&{이름:c.name,월드:c.world,직업:c.cls,레벨:c.lv,스탯:c.stat,장비:c.items.map(i=>[i.slot,i.name,i.star+'성',i.scroll,i.addo,i.pot.join(' / '),i.add.join(' / ')].join(' | ')),세트:c.sets.map(x=>`${x.name} ${x.cnt}`),하이퍼:c.hyper}}
+function initMe(){try{const k=localStorage.getItem(KEYK);if(k){$('apiKey').value=k;$('keySave').checked=true}}catch(e){}
+  const keep=()=>{try{$('keySave').checked&&getKey()?localStorage.setItem(KEYK,getKey()):localStorage.removeItem(KEYK)}catch(e){}};$('apiKey').onchange=$('keySave').onchange=keep;
+  const run=(b,f,m)=>$(b).onclick=async()=>{$(b).disabled=true;try{await f()}catch(e){$(m).textContent=e.message}$(b).disabled=false};
+  run('apiList',async()=>{$('apiMsg').textContent='불러오는 중…';await loadList();$('apiMsg').textContent=`${CHARS.length}명을 찾았어요. 하나를 골라 불러오세요.`},'apiMsg');run('apiLoad',loadChar,'apiMsg');run('bsLoad',loadBoss,'bsMsg');
+  $('keyDel').onclick=()=>{$('apiKey').value='';$('keySave').checked=false;keep();toast('키를 지웠어요')};
+  $('bsAdd').onclick=()=>{let i=1;while(S.bosses['캐릭터 '+i])i++;S.bosses['캐릭터 '+i]={world:'본 서버',list:[]};save();render()};
+  $('simI').onchange=e=>{SIMI=+e.target.value;simFill();render()};
+  $('simAdd').onclick=()=>{const m=model();if(!m||!SIMV)return;S.gear.push([`${SIMV.nm||SIMV.name} (${SIMV.slot})`,SIMV.cost||'',simGain(m).toFixed(2)]);redo();toast('후보에 넣었어요')};
+  document.addEventListener('input',e=>{const k=e.target.dataset.sm;if(!k||!SIMV)return;const a=k.match(/^(pot|add)(\d)$/);a?SIMV[a[1]][a[2]]=e.target.value:SIMV[k]=e.target.value;render()});
+  document.addEventListener('change',e=>{const d=e.target.dataset;if(d.cost){S.costs[d.cost]=e.target.value;save();render()}else if(d.bp){S.bosses[d.bp].list[d.i][1]=Math.min(6,Math.max(1,n(e.target.value)||1));save();render()}else if(d.ba&&e.target.value){S.bosses[d.ba].list.push([e.target.value,1,false]);save();render()}});
+  document.addEventListener('click',e=>{const d=e.target.dataset;if(d.rec){const r=REC[d.rec];S.gear.push([r.name,r.cost?r.cost.toFixed(1):'',r.g.toFixed(2)]);redo();toast('후보에 넣었어요')}else if(d.bd){S.bosses[d.bd].list.splice(d.i,1);save();render()}else if(d.bx){delete S.bosses[d.bx];save();render()}});
+  renderPick();simFill()}
+
+/* 표 편집 */
+const CAT=['스타포스','큐브','추가옵션','장비 구매','심볼','HEXA','에픽 던전','몬스터파크','패스·캐시','기타'],UNIT=['메소(억)','메포','원'];
+const cell=(t,i,j,v,o)=>`<td>${o?`<select aria-label="선택" data-t="${t}" data-i="${i}" data-j="${j}">${o.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>`:`<input aria-label="입력" data-t="${t}" data-i="${i}" data-j="${j}" value="${esc(v)}" ${t==='spend'&&j===0?'type="date"':''}>`}</td>`;
+const del=(t,i)=>`<td><button class="btn" data-del="${t}" data-i="${i}">삭제</button></td>`;
+function tables(){
+ $('gearT').innerHTML='<tr><th>강화·교체 내용</th><th>총비용 (억)</th><th>데미지 상승 (%)</th><th>1%당 비용</th><th></th></tr>'+S.gear.map((g,i)=>'<tr>'+[0,1,2].map(j=>cell('gear',i,j,g[j])).join('')+`<td data-eff="${i}"></td>`+del('gear',i)+'</tr>').join('');
+ const we=addD(wkS,6);
+ $('spT').innerHTML='<tr><th>날짜</th><th>분류</th><th>내용</th><th>단위</th><th>금액</th><th></th></tr>'+S.spend.map((g,i)=>g[0]>=wkS&&g[0]<=we&&(g[5]||'chal')===svr?'<tr>'+cell('spend',i,0,g[0])+cell('spend',i,1,g[1],CAT)+cell('spend',i,2,g[2])+cell('spend',i,3,g[3],UNIT)+cell('spend',i,4,g[4])+del('spend',i)+'</tr>':'').join('');
+ $('acT').innerHTML='<tr><th>항목</th><th>지금</th><th>목표</th><th>메모</th><th></th></tr>'+S.acct.map((g,i)=>'<tr>'+[0,1,2,3].map(j=>cell('acct',i,j,g[j])).join('')+del('acct',i)+'</tr>').join('');
+}
+function fill(){document.querySelectorAll('[data-k]').forEach(e=>{e.type==='checkbox'?e.checked=!!S[e.dataset.k]:e.value=S[e.dataset.k]})}
+document.addEventListener('input',e=>{const d=e.target.dataset;if(d.k){S[d.k]=e.target.type==='checkbox'?e.target.checked:e.target.value;}else if(d.t)S[d.t][d.i][d.j]=e.target.value;else return;save();render()});
+document.addEventListener('change',e=>{if(e.target.dataset.t==='spend'&&e.target.dataset.j==='0'){tables();render()}});
+const redo=()=>{save();tables();render()};
+document.addEventListener('click',e=>{const d=e.target.dataset;if(d.del){S[d.del].splice(d.i,1);redo()}});
+$('gearAdd').onclick=()=>{S.gear.push(['','','']);redo()};$('acAdd').onclick=()=>{S.acct.push(['','','','']);redo()};
+$('spAdd').onclick=()=>{const t=today();S.spend.push([t>=wkS&&t<=addD(wkS,6)?t:wkS,'스타포스','','메소(억)','',svr]);redo()};
+$('wkP').onclick=()=>{wkS=addD(wkS,-7);redo()};$('wkN').onclick=()=>{wkS=addD(wkS,7);redo()};$('wkS').onchange=e=>{svr=e.target.value;redo()};
+function summary(){const l=ledger('chal'),m={};if(l)for(const d in l.days){const w=wk(d);m[w]=+((m[w]||0)+l.days[d]/1e8).toFixed(2)}
+ return '메이플 플래너 현황 ('+today()+')\n'+JSON.stringify({입력:{...S,ch:undefined},캐릭터:brief(),예측:SIM&&{목표도달:SIM.hit,시즌종료레벨:SIM.l,레벨미션점수:SIM.pts},'챌린저스 주간 증감(억, 목요일 시작)':m},null,1)}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());toast('복사했어요. Claude 대화창에 붙여넣으세요')}catch(e){toast('복사가 막혔어요. 백업 파일을 대신 보내주세요')}};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='메이플 플래너 백업 '+today()+'.json';a.click()};
+$('imp').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!Array.isArray(o.gear)||!Array.isArray(o.spend)||!Array.isArray(o.acct))throw 0;S=Object.assign(structuredClone(DEF),o);fill();redo();toast('불러왔어요')}catch(x){toast('플래너 백업 파일이 아니에요')}e.target.value=''};
+const TABS=[['me','내 캐릭터'],['gear','템세팅'],['hyper','하이퍼 스탯'],['boss','보스 수익'],['level','레벨업 예측'],['mepo','메포 계산'],['event','챌섭 이벤트'],['week','주간 수지'],['acct','내실 현황']],nav=document.querySelector('nav');
+nav.innerHTML=TABS.map(t=>`<button role="tab" data-tab="${t[0]}">${t[1]}</button>`).join('');
+const go=t=>{if(!TABS.some(x=>x[0]===t))t='me';document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t))};
+nav.onclick=e=>{const t=e.target.dataset.tab;if(t){go(t);try{history.replaceState(null,'','#'+t)}catch(e){}}};
+initMe();fill();tables();render();go(location.hash.slice(1));
+</script></body></html>
