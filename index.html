@@ -110,7 +110,7 @@ dialog form,dialog .gp{display:grid;gap:12px}dialog hr{border:0;border-top:1px s
 </style>
 </head>
 <body>
-<div id="lock"><form class="card" id="lockF"><h1 id="lockT">메이플 플래너</h1><p class="note" id="lockD" style="margin:0"></p><label class="f">비밀번호<input class="in" id="pw" type="password" autocomplete="current-password" required></label><label class="f" id="pw2w" hidden>한 번 더<input class="in" id="pw2" type="password" autocomplete="new-password"></label><button class="btn p" id="lockB">열기</button><p class="note bad" id="lockE" role="alert" style="margin:0"></p><button type="button" class="btn s" id="lockR" hidden>비밀번호 재설정</button></form></div>
+<div id="lock"><form class="card" id="lockF"><h1 id="lockT">메이플 플래너</h1><p class="note" id="lockD" style="margin:0"></p><label class="f"><span id="pwL">비밀번호</span><input class="in" id="pw" type="password" autocomplete="current-password" required></label><label class="f" id="pwNw" hidden>새 비밀번호<input class="in" id="pwN" type="password" autocomplete="new-password"></label><label class="f" id="pw2w" hidden>새 비밀번호 확인<input class="in" id="pw2" type="password" autocomplete="new-password"></label><button class="btn p" id="lockB">열기</button><p class="note bad" id="lockE" role="alert" style="margin:0"></p><button type="button" class="btn s" id="lockR" hidden>비밀번호 재설정</button></form></div>
 <main id="app" hidden>
 <header><h1>메이플 플래너</h1><button class="wkb" id="wkT" data-go="boss" title="보스 수익 탭에서 계산한 이번 주 예상 수익" hidden></button><div class="hb"><button class="btn" id="info">내 정보</button><div class="hb2"><button class="btn s" id="cpA">데이터 복사</button><button class="btn s" id="syH">동기화</button></div></div></header>
 <nav role="tablist"></nav>
@@ -125,14 +125,13 @@ dialog form,dialog .gp{display:grid;gap:12px}dialog hr{border:0;border-top:1px s
  <form id="keyF" style="margin-top:14px"><label class="f">넥슨 Open API 키<input class="in" id="kN" type="password" autocomplete="off"></label><button class="btn p" id="keyB">확인</button><p class="note" id="keyM" role="status" style="margin:0">키 보관: 비밀번호로 암호화, 이 브라우저에만 저장</p></form><hr>
  <div class="gp"><h3>기기 간 동기화 (구글 드라이브)</h3><p class="note" id="syS" role="status" style="margin:0"></p><div class="row"><button class="btn" id="syB"></button><button class="btn" id="syX">연결 해제</button></div><p class="note" style="margin:0">저장 파일: 내 드라이브의 ‘메이플 플래너.json’. API 키와 비밀번호 제외, 기기마다 입력 필요</p></div><hr>
  <div class="gp"><h3>초상화 위치</h3><label class="f">위아래<input type="range" id="fy" min="-50" max="50" style="width:100%"></label><label class="f">크기<input type="range" id="fz" min="0.7" max="2.5" step="0.05" style="width:100%"></label></div><hr>
- <div class="gp"><h3>이 페이지</h3><div class="row"><button class="btn" id="lockN">지금 잠그기</button><button class="btn" id="lockC">사이트 잠금 코드 복사</button><button class="btn" id="bk">백업</button><button class="btn" id="rs">불러오기</button><input type="file" id="rsF" accept=".json" hidden></div><p class="note" style="margin:0">사이트 잠금 코드: 모든 기기에 같은 비밀번호를 적용하는 코드, 비밀번호 원문 미포함</p></div></dialog>
+ <div class="gp"><h3>이 페이지</h3><div class="row"><button class="btn" id="lockN">지금 잠그기</button><button class="btn" id="bk">백업</button><button class="btn" id="rs">불러오기</button><input type="file" id="rsF" accept=".json" hidden></div><label class="f">로그인 유지<select class="in" id="kpS"><option value="0">접속할 때마다 입력</option><option value="3">3시간</option><option value="6">6시간</option></select></label></div></dialog>
 <dialog class="w" id="cd" aria-labelledby="cdT"><div class="dh"><div class="row"><h2 id="cdT">캐릭터 추가</h2><span class="sp"></span><button class="btn s" data-x="cd">닫기</button></div><div class="fl" id="cdF"></div></div><div class="db" id="cdB"></div><div class="df"><span class="note" style="margin:0" id="cdN"></span><span class="sp"></span><button class="btn p" id="cdO">확인</button></div></dialog>
 <dialog class="w" id="bd" aria-labelledby="bdT"><div class="dh"><div class="row"><h2 id="bdT">보스 선택</h2><span class="sp"></span><b id="bdC" aria-live="polite"></b><button class="btn s" data-x="bd">닫기</button></div></div><div class="db" id="bdB"></div><div class="df"><span class="note" style="margin:0" id="bdN"></span><span class="sp"></span><button class="btn" id="bdX">전체 해제</button><button class="btn p" id="bdO">확인</button></div></dialog>
 <div id="toast" role="status"></div>
 <script>
 'use strict';
 /* 모든 기기에서 같은 비밀번호를 쓰려면 '사이트 잠금 코드'를 여기에 넣는다. 예: {s:'...',h:'...'} */
-const LOCK=null;
 const $=i=>document.getElementById(i),n=v=>{const x=parseFloat(String(v??'').replace(/[,\s억%]/g,''));return isFinite(x)?x:0};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cm=x=>Math.round(x).toLocaleString('ko-KR'),ek=x=>(x/1e8).toFixed(2)+'억',clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -219,18 +218,25 @@ const LK='maple-planner:lock',b64=b=>btoa(String.fromCharCode(...new Uint8Array(
 let RAW=null,KEYS={nexon:''};
 async function derive(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(salt),iterations:600000},k,512);return{raw:b64(b.slice(0,32)),h:b64(await crypto.subtle.digest('SHA-256',b.slice(32)))}}
 const aes=()=>crypto.subtle.importKey('raw',ub(RAW),'AES-GCM',false,['encrypt','decrypt']);
-async function putKeys(){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(),new TextEncoder().encode(JSON.stringify(KEYS))),l=readJ(LK,{});localStorage.setItem(LK,JSON.stringify({...l,v:{iv:b64(iv),ct:b64(ct)}}))}
+async function putKeys(lk){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(),new TextEncoder().encode(JSON.stringify(KEYS))),l=lk||readJ(LK,{});localStorage.setItem(LK,JSON.stringify({...l,v:{iv:b64(iv),ct:b64(ct)}}))}
 async function getKeys(){const l=readJ(LK,{});if(l.v)try{KEYS={...KEYS,...JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(l.v.iv)},await aes(),ub(l.v.ct))))}}catch(e){KEYS={nexon:''}}
   if('claude'in KEYS){delete KEYS.claude;await putKeys()} // 상담 탭을 없애면서 남은 Claude 키도 지운다
   const old=localStorage.getItem('maple-planner:apikey');if(old){if(!KEYS.nexon){KEYS.nexon=old;await putKeys()}localStorage.removeItem('maple-planner:apikey')}}
-const lockInfo=()=>LOCK||(readJ(LK,{}).h?readJ(LK,{}):null);
-function lockUI(){const has=!!lockInfo();$('lock').hidden=false;$('app').hidden=true;$('pw2w').hidden=has;$('lockD').textContent=has?'비밀번호 입력':'첫 사용: 새 비밀번호 설정 (12자 이상 권장)';$('lockB').textContent=has?'열기':'비밀번호 정하기';$('lockR').hidden=!has||!!LOCK;$('pw').focus()}
-$('lockF').onsubmit=async e=>{e.preventDefault();const p=$('pw').value,I=lockInfo();$('lockE').textContent='';
-  if(!I){if(p.length<8)return $('lockE').textContent='비밀번호 8자 이상 필요';if(p!==$('pw2').value)return $('lockE').textContent='두 비밀번호 불일치'}
-  $('lockB').disabled=true;const s=I?I.s:b64(crypto.getRandomValues(new Uint8Array(16))),d=await derive(p,s);$('lockB').disabled=false;
-  if(I&&d.h!==I.h){$('lockE').textContent='비밀번호 불일치';$('pw').select();return}
-  if(!I)localStorage.setItem(LK,JSON.stringify({s,h:d.h}));RAW=d.raw;try{sessionStorage.setItem(LK,RAW)}catch(x){}$('pw').value=$('pw2').value='';start()};
-$('lockR').onclick=e=>{if(e.target.dataset.ok){localStorage.removeItem(LK);localStorage.removeItem(KEY);localStorage.removeItem(SYK);localStorage.removeItem(GTK);sessionStorage.removeItem(LK);location.reload()}else{e.target.dataset.ok=1;e.target.textContent='플래너 데이터와 키를 지우고 새로 시작할까요? 한 번 더 누르세요 (가계부는 그대로)'}};
+const lockInfo=()=>readJ(LK,{}).h?readJ(LK,{}):null;
+/* 로그인 유지: 마지막으로 연 때부터 정한 시간 동안 비밀번호를 묻지 않는다. 0이면 이 탭을 닫을 때까지만. 기본 6시간 */
+const KPK='maple-planner:keep',KPH='maple-planner:keepHours',kpH=()=>{const v=localStorage.getItem(KPH);return v===null?6:+v||0};
+function keep(){try{const h=kpH();if(h){localStorage.setItem(KPK,JSON.stringify({r:RAW,x:Date.now()+h*36e5}));sessionStorage.removeItem(LK)}else{localStorage.removeItem(KPK);sessionStorage.setItem(LK,RAW)}}catch(e){}}
+function kept(){try{const k=readJ(KPK,{});if(k.r&&k.x>Date.now()&&k.x<Date.now()+7*36e5)return k.r;localStorage.removeItem(KPK);return sessionStorage.getItem(LK)}catch(e){return null}}
+let lkM='open';
+function lockUI(m){lkM=m||(lockInfo()?'open':'new');const chg=lkM==='change',nw=lkM==='new';$('lock').hidden=false;$('app').hidden=true;$('pw').value=$('pwN').value=$('pw2').value='';$('lockE').textContent='';
+  $('pwNw').hidden=!chg;$('pw2w').hidden=lkM==='open';$('pwN').required=chg;$('pw2').required=chg||nw;$('pwL').textContent=chg?'현재 비밀번호':nw?'새 비밀번호':'비밀번호';$('pw').autocomplete=nw?'new-password':'current-password';
+  $('lockD').textContent=chg?'비밀번호 재설정':nw?'첫 사용: 새 비밀번호 설정':'비밀번호 입력';$('lockB').textContent=chg?'변경':nw?'비밀번호 정하기':'열기';$('lockR').hidden=nw;$('lockR').textContent=chg?'취소':'비밀번호 재설정';$('pw').focus()}
+$('lockF').onsubmit=async e=>{e.preventDefault();const p=$('pw').value,q=lkM==='new'?p:$('pwN').value,I=lockInfo(),bad=(t,f)=>{$('lockE').textContent=t;$('lockB').disabled=false;$(f).select()};$('lockE').textContent='';$('lockB').disabled=true;
+  if(lkM!=='open'&&q!==$('pw2').value)return bad('새 비밀번호 불일치','pw2');
+  if(I){const d=await derive(p,I.s);if(d.h!==I.h)return bad(lkM==='change'?'현재 비밀번호 불일치':'비밀번호 불일치','pw');RAW=d.raw}
+  if(lkM!=='open'){if(I)await getKeys();const s=b64(crypto.getRandomValues(new Uint8Array(16))),d=await derive(q,s);RAW=d.raw;await putKeys({s,h:d.h})}
+  const chg=lkM==='change';$('lockB').disabled=false;$('pw').value=$('pwN').value=$('pw2').value='';await start();if(chg)toast('비밀번호 변경 완료')};
+$('lockR').onclick=()=>lockUI(lkM==='change'?'open':'change');
 /* ===== 넥슨 API ===== */
 const API='https://open.api.nexon.com/maplestory/v1/';
 const ERR={OPENAPI00001:'넥슨 서버 오류, 잠시 뒤 재시도 필요',OPENAPI00002:'이 키로 조회할 수 없는 정보',OPENAPI00003:'캐릭터 조회 실패: 이름 확인 또는 게임 접속 필요',OPENAPI00004:'이름 또는 요청 값 오류',OPENAPI00005:'넥슨 API 키 오류',OPENAPI00006:'요청 주소 변경',OPENAPI00007:'호출 한도 초과, 잠시 뒤 재시도 필요',OPENAPI00009:'데이터 준비 중, 잠시 뒤 재시도 필요',OPENAPI00010:'게임 점검 중',OPENAPI00011:'API 점검 중'};
@@ -466,14 +472,14 @@ const render=()=>RD[S.tab]();
 function go(t){if(!RD[t])t='todo';S.tab=t;save();document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));render()}
 document.querySelector('nav').innerHTML=TABS.map(t=>`<button role="tab" data-tab="${t[0]}">${t[1]}</button>`).join('');
 const faceVar=()=>{document.documentElement.style.setProperty('--fy',S.fy+'px');document.documentElement.style.setProperty('--fz',S.fz)};
-function openInfo(){$('kN').value=KEYS.nexon;$('fy').value=S.fy;$('fz').value=S.fz;syUI();gLoad().catch(()=>{});$('dlg').showModal()}
+function openInfo(){$('kN').value=KEYS.nexon;$('fy').value=S.fy;$('fz').value=S.fz;$('kpS').value=kpH();syUI();gLoad().catch(()=>{});$('dlg').showModal()}
 $('info').onclick=openInfo;$('dlgX').onclick=()=>$('dlg').close();
 $('keyF').onsubmit=async e=>{e.preventDefault();KEYS={nexon:$('kN').value.trim()};$('keyB').disabled=true;const M=t=>$('keyM').textContent=t;try{await putKeys();if(KEYS.nexon){M('캐릭터를 불러오는 중…');await loadList(M);$('dlg').close();go('me')}else{M('저장 완료');render()}}catch(x){M(x.message)}$('keyB').disabled=false};
 for(const k of['fy','fz'])$(k).oninput=e=>{S[k]=+e.target.value;faceVar();save()};
 $('syH').onclick=$('syB').onclick=()=>sync();/* 구글에 권한 취소를 요청하면 같은 ID를 쓰는 가계부 연결까지 끊기므로 이 기기의 정보만 지운다 */
 $('syX').onclick=()=>{localStorage.removeItem(GTK);Object.assign(SY,{on:0,id:'',mail:'',last:0});sySave();toast('연결 해제 완료, 드라이브 파일은 유지')};
-$('lockN').onclick=()=>{sessionStorage.removeItem(LK);location.reload()};
-$('lockC').onclick=async()=>{const l=lockInfo();try{await navigator.clipboard.writeText(JSON.stringify({s:l.s,h:l.h}));toast('잠금 코드 복사 완료')}catch(e){toast('복사 실패')}};
+$('lockN').onclick=()=>{localStorage.removeItem(KPK);sessionStorage.removeItem(LK);location.reload()};
+$('kpS').onchange=e=>{localStorage.setItem(KPH,e.target.value);keep();toast('로그인 유지 변경 완료')};
 $('bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='메이플 플래너 백업 '+today()+'.json';a.click()};
 $('rs').onclick=()=>$('rsF').click();$('rsF').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!Array.isArray(o.chars)||typeof o.det!=='object')throw 0;S=Object.assign(structuredClone(DEF),o);save();render();toast('불러오기 완료')}catch(x){toast('플래너 백업 파일 아님')}e.target.value=''};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -483,6 +489,6 @@ document.addEventListener('submit',e=>{const f=e.target,d=f.dataset;if(d.ta){e.p
   else if(f.id==='tdF'){e.preventDefault();const L=tdParse($('tdT').value).filter(g=>g.items.length||g.note);if(!L.length)return toast('읽을 할 일 없음');const k=tdMerge(L);$('td').close();renderTodo();toast(`할 일 ${k}개 추가 완료`)}});
 document.addEventListener('input',e=>{const d=e.target.dataset;if(d.bp){const l=bEdit(d.bp),x=l[d.i];x[1]=clamp(Math.floor(n(e.target.value))||1,1,6);document.querySelectorAll('[data-bv]').forEach(t=>{if(t.dataset.bv===d.bp+'|'+d.i)t.textContent=ek(cut1(x))});document.querySelectorAll('[data-bsum]').forEach(t=>{if(t.dataset.bsum===d.bp)t.textContent=ek(l.reduce((a,y)=>a+share(y),0))});bSettle(d.bp);save();bMark()}else if(d.o){S[d.o]=e.target.checked;save()}else if(d.mc){const x=mpAll().find(y=>y[0]===d.mc),m=S.mp[d.mc]??={};m.on=e.target.checked;if(m.on&&x[5])for(const y of mpAll())if(y[0]!==d.mc&&y[5]===x[5]&&S.mp[y[0]]){S.mp[y[0]].on=false;const o=document.querySelector(`[data-mc="${y[0]}"]`);o.checked=false;o.closest('.ml,.ec').classList.remove('on')}e.target.closest('.ml,.ec').classList.toggle('on',m.on);save();mpSum()}else if(d.mq){const x=mpAll().find(y=>y[0]===d.mq);(S.mp[d.mq]??={}).q=e.target.value;document.querySelector(`[data-mv="${d.mq}"]`).textContent=cm(x[3]*n(e.target.value));save();mpSum()}});
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.tk){S.todo[d.tk].items[d.i].d=e.target.checked;save();renderTodo();tdFocus(`[data-tk="${d.tk}"][data-i="${d.i}"]`);return}if(d.te){const g=S.todo[d.te],v=e.target.value.trim();if(d.f==='t'){if(!v||S.todo.some(x=>x!==g&&x.t===v)){toast(v?'같은 이름의 묶음 존재':'제목 필요');renderTodo();return}TO.delete(g.t);TO.add(v)}g[d.f]=v;save();renderTodo();return}if(d.ck){S.ck[d.ck]=e.target.tagName==='SELECT'?e.target.value:n(e.target.value);ckOpen=true;save();renderMe();return}if(d.bp)e.target.value=clamp(n(e.target.value)||1,1,6);else if(d.bs){e.target.checked?BP.sel[d.bs]=d.d:delete BP.sel[d.bs];syncBp()}});
-async function start(){await getKeys();$('lock').hidden=true;$('app').hidden=false;for(const k of['worlds','world','ctxC','ctxN','ctxL','ctxT','web','model'])delete S[k];faceVar();fromV1();syUI();if(!S.tdG){const k=S.todo.findIndex(g=>g.t==='공통 목표');if(k>=0){S.todo.splice(k,1);S.tdG=1}}go(location.hash.slice(1)||S.tab);if(SY.on){gLoad().catch(()=>{});if(gTok()||(navigator.userActivation&&navigator.userActivation.isActive))sync(1)}if(KEYS.nexon&&!S.chars.length)loadList().catch(e=>toast(e.message))}
-(async()=>{let r=null;try{r=sessionStorage.getItem(LK)}catch(e){}if(r&&lockInfo()){RAW=r;start()}else lockUI()})();
+async function start(){await getKeys();keep();$('lock').hidden=true;$('app').hidden=false;for(const k of['worlds','world','ctxC','ctxN','ctxL','ctxT','web','model'])delete S[k];faceVar();fromV1();syUI();if(!S.tdG){const k=S.todo.findIndex(g=>g.t==='공통 목표');if(k>=0){S.todo.splice(k,1);S.tdG=1}}go(location.hash.slice(1)||S.tab);if(SY.on){gLoad().catch(()=>{});if(gTok()||(navigator.userActivation&&navigator.userActivation.isActive))sync(1)}if(KEYS.nexon&&!S.chars.length)loadList().catch(e=>toast(e.message))}
+{const r=kept();if(r&&lockInfo()){RAW=r;start()}else lockUI()}
 </script></body></html>
