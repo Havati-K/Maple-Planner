@@ -499,7 +499,7 @@ async function copyAll(){const b=$('cpA'),done=k=>toast(k?`복사 완료, 새 �
   b.disabled=false;b.textContent='데이터 복사';render()}
 $('cpA').onclick=copyAll;
 /* ===== 화면 전환 ===== */
-const TABS=[['todo','할 일'],['me','내 캐릭터'],['boss','보스 수익'],['mepo','메포 계산'],['col','콜라보'],['ledger','가계부']],RD={todo:renderTodo,me:renderMe,boss:renderBoss,mepo:renderMp,col:renderCol,ledger(){if(!$('led'))$('ledger').innerHTML='<iframe id="led" title="재획 가계부" src="/maple-ledger/"></iframe>'}};
+const TABS=[['todo','할 일'],['me','내 캐릭터'],['boss','보스 수익'],['mepo','메포 계산'],['col','콜라보'],['ledger','가계부']],RD={todo:renderTodo,me:renderMe,boss:renderBoss,mepo:renderMp,col:renderCol,ledger(){if(!$('led'))$('ledger').innerHTML='<iframe id="led" title="재획 가계부" src="./ledger/"></iframe>'}};
 const render=()=>RD[S.tab]();
 function go(t){if(!RD[t])t='todo';S.tab=t;save();document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));render()}
 document.querySelector('nav').innerHTML=TABS.map(t=>`<button role="tab" data-tab="${t[0]}">${t[1]}</button>`).join('');
